@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA en la Participación Ciudadana - OVA Interactivo</title>
+    
+    <!-- Dependencias CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Configuración Tailwind (Estilo Index24 + Cyan Accents + Custom Blue Title) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2596be',      /* Azul Cerúleo Principal */
+                        primaryDark: '#1e7a9b',  /* Hover Oscuro */
+                        primaryLight: '#e0f2f7', /* Fondo Acento Claro */
+                        cyan: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                        },
+                        titleBlue: '#1071a4',    /* Nuevo color para títulos (Solicitado) */
+                        accent: '#2596be',       
+                        textMain: '#374151',     
+                        bgContent: '#f8fafc',    
+                        surface: '#ffffff',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(37, 150, 190, 0.1)',
+                        'card': '0 2px 8px rgba(0,0,0,0.04)',
+                        'glow': '0 0 15px rgba(37, 150, 190, 0.3)',
+                    },
+                    borderRadius: {
+                        'xl': '1rem',
+                        '2xl': '1.5rem',
+                        '3xl': '2rem',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- AISLAMIENTO MOODLE-PROOF --- */
+        #ova-root {
+            font-family: 'Inter', sans-serif !important;
+            background-color: #f3f4f6 !important;
+            color: #374151 !important;
+            line-height: 1.6 !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        #ova-root h1, #ova-root h2, #ova-root h3, #ova-root h4 { margin-top: 0; line-height: 1.2; letter-spacing: -0.02em; }
+        #ova-root p { margin-bottom: 1rem; }
+        #ova-root button:focus { outline: 2px solid #2596be; outline-offset: 2px; }
+
+        /* --- ESTILOS PANEL DE VIDRIO (NARRADOR - INTACTO) --- */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(37, 150, 190, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        /* --- ANIMACIONES AVATAR (SVG VECTORIAL) --- */
+        @keyframes pulse-ring-anim {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 150, 190, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 15px rgba(37, 150, 190, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 150, 190, 0); }
+        }
+        .pulse-ring { animation: pulse-ring-anim 2s infinite cubic-bezier(0.66, 0, 0, 1); }
+
+        @keyframes head-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        .head-anim { animation: head-float 4s ease-in-out infinite; }
+
+        @keyframes eye-glow {
+            0%, 100% { filter: drop-shadow(0 0 2px #22d3ee); opacity: 0.9; }
+            50% { filter: drop-shadow(0 0 6px #22d3ee); opacity: 1; }
+        }
+        .robot-eye { animation: eye-glow 3s infinite; }
+
+        .viseme { display: none; } 
+        .viseme.active { display: block; }
+
+        /* --- ECUALIZADOR --- */
+        .equalizer-bar {
+            width: 6px;
+            background-color: #2596be;
+            margin: 0 2px;
+            border-radius: 999px;
+            height: 10px;
+            transition: height 0.1s ease;
+        }
+        .eq-anim .equalizer-bar { animation: equalize 0.5s infinite alternate; }
+        .eq-anim .equalizer-bar:nth-child(1) { animation-delay: 0.1s; }
+        .eq-anim .equalizer-bar:nth-child(2) { animation-delay: 0.3s; }
+        .eq-anim .equalizer-bar:nth-child(3) { animation-delay: 0.5s; }
+        .eq-anim .equalizer-bar:nth-child(4) { animation-delay: 0.2s; }
+        .eq-anim .equalizer-bar:nth-child(5) { animation-delay: 0.4s; }
+        @keyframes equalize { 0% { height: 10px; } 100% { height: 25px; } }
+
+        /* --- UI UTILS --- */
+        .nav-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 9999px; /* Pill shape */
+            padding: 0.5rem 1rem;
+            color: #64748b; 
+            font-weight: 500;
+            background-color: transparent;
+            white-space: nowrap;
+        }
+        .nav-btn:hover {
+            color: #2596be;
+            background-color: #f1f5f9;
+        }
+        .nav-btn.active {
+            background-color: #e0f2f7; 
+            color: #1e7a9b; 
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(37, 150, 190, 0.1);
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+
+        /* REVELACIÓN PROGRESIVA & INTERACCIONES */
+        .accordion-content {
+            transition: max-height 0.4s ease-out, opacity 0.4s ease-out;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-content.open { opacity: 1; }
+        
+        .flip-card { perspective: 1000px; height: 200px; cursor: pointer; }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%; text-align: center;
+            transition: transform 0.6s; transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border-radius: 1rem; padding: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .flip-card-front { background-color: #ffffff; border: 1px solid #e2e8f0; }
+        .flip-card-back { 
+            background-color: #2596be; color: white; transform: rotateY(180deg); 
+            border: 1px solid #1e7a9b;
+        }
+
+        .reveal-box { position: relative; overflow: hidden; cursor: pointer; }
+        .reveal-overlay {
+            position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255,255,255,0.8), #ffffff);
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.4s ease; z-index: 10;
+        }
+        .reveal-box.revealed .reveal-overlay { opacity: 0; pointer-events: none; }
+
+        /* DECORACIÓN FIGURAS GEOMÉTRICAS */
+        .shape-blob {
+            position: absolute;
+            background: linear-gradient(135deg, rgba(6,182,212,0.1) 0%, rgba(37,150,190,0.05) 100%);
+            border-radius: 50%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .shape-wave {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: auto;
+            opacity: 0.05; z-index: 0; pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-2 md:p-6">
+
+    <!-- CONTENEDOR PRINCIPAL: Ajustado al 98% -->
+    <div id="ova-root" class="w-[98%] h-[90vh] md:h-[800px] bg-white rounded-3xl shadow-2xl flex flex-col md:flex-row overflow-hidden border border-white/50 relative ring-1 ring-black/5">
+
+        <!-- ================= SIDEBAR (NARRADOR IA - INTACTO) ================= -->
+        <aside class="w-full md:w-80 flex-shrink-0 bg-gray-50 border-r border-gray-200 p-6 flex flex-col items-center justify-start overflow-hidden relative z-20">
+            
+            <div class="absolute inset-0 bg-gradient-to-b from-white to-gray-50 z-0"></div>
+
+            <div class="glass-panel relative z-10 rounded-2xl p-6 shadow-xl w-full flex flex-col items-center text-center bg-white/80 border-t-4 border-[#2596be]">
+                
+                <!-- AVATAR IA (SVG VECTORIAL) -->
+                <div class="relative mb-4 group cursor-pointer w-32 h-32">
+                    <div id="avatar-ring" class="absolute inset-0 rounded-full"></div>
+                    
+                    <svg viewBox="0 0 200 200" class="w-full h-full rounded-full border-4 border-white shadow-md relative z-10 bg-slate-50 overflow-hidden">
+                        <defs>
+                            <linearGradient id="whiteShellGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#e2e8f0;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="metalShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#cbd5e1;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#94a3b8;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="cyanGlow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur in="SourceGraphic" stdDeviation="3" />
+                            </filter>
+                        </defs>
+                        <path d="M0,0 H200 V200 H0 Z" fill="#f8fafc" />
+                        <circle cx="100" cy="100" r="80" fill="none" stroke="#e2e8f0" stroke-width="1" />
+                        <circle cx="100" cy="100" r="90" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="10,5" />
+                        <g id="robot-body">
+                            <path d="M20,200 Q50,165 80,165 L120,165 Q150,165 180,200 V220 H20 Z" fill="url(#whiteShellGradient)" stroke="#cbd5e1" stroke-width="1" />
+                            <path d="M75,165 Q100,180 125,165 V175 Q100,190 75,175 Z" fill="#cbd5e1" />
+                            <path d="M50,180 L60,200 M150,180 L140,200" stroke="#94a3b8" stroke-width="1" opacity="0.5" />
+                            <path d="M90,190 Q100,195 110,190 L108,200 Q100,205 92,200 Z" fill="#06b6d4" opacity="0.2" />
+                        </g>
+                        <g class="head-anim">
+                            <path d="M85,150 L115,150 L120,175 L80,175 Z" fill="url(#metalShadow)" />
+                            <path d="M82,155 H118 M81,165 H119" stroke="#64748b" stroke-width="1" />
+                            <path d="M60,50 Q100,20 140,50 Q155,70 150,110 Q145,150 100,160 Q55,150 50,110 Q45,70 60,50" fill="url(#whiteShellGradient)" stroke="#cbd5e1" stroke-width="1" />
+                            <path d="M45,90 Q40,100 45,110 Q55,115 55,100 Q55,85 45,90" fill="#f1f5f9" stroke="#94a3b8" />
+                            <path d="M155,90 Q160,100 155,110 Q145,115 145,100 Q145,85 155,90" fill="#f1f5f9" stroke="#94a3b8" />
+                            <circle cx="50" cy="100" r="2" fill="#06b6d4" />
+                            <circle cx="150" cy="100" r="2" fill="#06b6d4" />
+                            <path d="M65,55 Q100,35 135,55 Q130,70 100,72 Q70,70 65,55" fill="#f1f5f9" opacity="0.5" />
+                            <g class="robot-eye">
+                                <path d="M65,95 Q80,85 95,95 Q80,105 65,95" fill="#1e293b" />
+                                <circle cx="80" cy="95" r="5" fill="#06b6d4" />
+                                <circle cx="80" cy="95" r="2" fill="#ecfeff" />
+                                <path d="M105,95 Q120,85 135,95 Q120,105 105,95" fill="#1e293b" />
+                                <circle cx="120" cy="95" r="5" fill="#06b6d4" />
+                                <circle cx="120" cy="95" r="2" fill="#ecfeff" />
+                            </g>
+                            <g transform="translate(100, 135)">
+                                <rect x="-20" y="-8" width="40" height="16" rx="8" fill="#f1f5f9" />
+                                <path id="viseme-idle" class="viseme active" d="M-15,0 Q0,2 15,0" stroke="#06b6d4" stroke-width="2" fill="none" stroke-linecap="round" />
+                                <path id="viseme-a" class="viseme" d="M-12,-2 Q0,8 12,-2 Q0,-6 -12,-2 Z" stroke="#06b6d4" stroke-width="1.5" fill="rgba(6,182,212,0.2)" />
+                                <path id="viseme-e" class="viseme" d="M-15,-1 Q0,3 15,-1 Q0,-3 -15,-1 Z" stroke="#06b6d4" stroke-width="1.5" fill="rgba(6,182,212,0.2)" />
+                                <circle id="viseme-o" class="viseme" cx="0" cy="0" r="5" stroke="#06b6d4" stroke-width="1.5" fill="rgba(6,182,212,0.2)" />
+                                <path id="viseme-m" class="viseme" d="M-12,0 L12,0" stroke="#06b6d4" stroke-width="2" />
+                            </g>
+                        </g>
+                    </svg>
+                    <div class="absolute bottom-2 right-2 bg-cyan-500 w-5 h-5 rounded-full border-2 border-white z-30 animate-pulse shadow-lg shadow-cyan-500/50"></div>
+                </div>
+        
+                <h3 class="text-lg font-bold text-gray-800 mb-1">Guía IA</h3>
+                <p class="text-xs text-gray-500 uppercase tracking-wider mb-4">Módulo de MicroAprendizaje</p>
+        
+                <div id="equalizer" class="h-8 flex items-end justify-center gap-1 mb-4 opacity-50">
+                    <div class="equalizer-bar"></div>
+                    <div class="equalizer-bar"></div>
+                    <div class="equalizer-bar"></div>
+                    <div class="equalizer-bar"></div>
+                    <div class="equalizer-bar"></div>
+                </div>
+        
+                <div class="w-full space-y-3">
+                    <select id="voice-select" class="w-full text-xs p-2 rounded border border-gray-200 bg-gray-50 text-gray-700 focus:ring-2 focus:ring-[#2596be] outline-none">
+                        <option value="">Cargando voces...</option>
+                    </select>
+        
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="startTTS('summary')" id="tts-summary-btn" class="w-full bg-[#2596be] hover:bg-[#1e7a9b] text-white font-semibold py-2 px-2 rounded-lg shadow-md transition-transform transform hover:scale-105 flex items-center justify-center gap-1 group text-xs sm:text-sm">
+                            <i data-lucide="play-circle" class="w-4 h-4 group-hover:fill-current"></i>
+                            <span>Resumen</span>
+                        </button>
+                        <button onclick="startTTS('full')" id="tts-full-btn" class="w-full bg-white text-[#2596be] border border-[#2596be] hover:bg-[#e0f2f7] font-semibold py-2 px-2 rounded-lg shadow-sm transition-transform transform hover:scale-105 flex items-center justify-center gap-1 group text-xs sm:text-sm">
+                            <i data-lucide="book-open" class="w-4 h-4"></i>
+                            <span>Lectura</span>
+                        </button>
+                    </div>
+                    
+                    <button onclick="stopTTS()" class="w-full text-xs text-red-500 hover:text-red-700 font-semibold mt-2">Detener Audio</button>
+                </div>
+        
+                <div class="mt-6 text-left w-full bg-[#e0f2f7] p-3 rounded-lg border border-[#2596be]/20">
+                    <p class="text-xs text-[#1e7a9b] italic leading-tight">
+                        <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
+                        Selecciona una sección y usa los controles para escuchar la guía.
+                    </p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================= CONTENIDO PRINCIPAL ================= -->
+        <main class="flex-1 flex flex-col bg-bgContent relative min-w-0">
+            
+            <!-- Navbar Scrollable (Iconos eliminados) -->
+            <header class="h-18 border-b border-gray-100 flex items-center justify-between px-6 bg-white shrink-0 z-30 shadow-sm sticky top-0">
+                <div class="md:hidden font-bold text-primary truncate mr-4">IA & Gobierno</div>
+                
+                <nav class="hidden md:flex gap-2 h-full items-center overflow-x-auto custom-scroll py-2 w-full justify-center">
+                    <button onclick="navigate('inicio')" class="nav-btn active" data-target="inicio">Inicio</button>
+                    <button onclick="navigate('teoria')" class="nav-btn" data-target="teoria">Mapa</button>
+                    <button onclick="navigate('herramientas')" class="nav-btn" data-target="herramientas">Herramientas</button>
+                    <button onclick="navigate('estrategias')" class="nav-btn" data-target="estrategias">Estrategias</button>
+                    <button onclick="navigate('factores')" class="nav-btn" data-target="factores">Factores</button>
+                    <button onclick="navigate('salvaguardas')" class="nav-btn" data-target="salvaguardas">Garantía</button>
+                    <button onclick="navigate('evaluacion')" class="nav-btn" data-target="evaluacion">Quiz</button>
+                    <!-- CAMBIO AQUÍ: Fin -> Reflexión -->
+                    <button onclick="navigate('reflexion')" class="nav-btn" data-target="reflexion">Reflexión</button>
+                </nav>
+
+                <button id="mobile-menu-btn" class="md:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </header>
+
+            <!-- Menú Móvil -->
+            <div id="mobile-menu" class="hidden absolute top-16 left-0 w-full bg-white border-b border-gray-200 shadow-xl z-30 flex flex-col p-2 md:hidden max-h-[80vh] overflow-y-auto">
+                <button onclick="navigate('inicio')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Inicio</button>
+                <button onclick="navigate('teoria')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Mapa</button>
+                <button onclick="navigate('herramientas')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Herramientas</button>
+                <button onclick="navigate('estrategias')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Estrategias</button>
+                <button onclick="navigate('factores')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Factores</button>
+                <button onclick="navigate('salvaguardas')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Garantía</button>
+                <button onclick="navigate('evaluacion')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Quiz</button>
+                <!-- CAMBIO AQUÍ: Fin -> Reflexión -->
+                <button onclick="navigate('reflexion')" class="text-left p-3 hover:bg-primaryLight rounded text-sm font-medium text-gray-700">Reflexión</button>
+            </div>
+
+            <!-- ÁREA DE CONTENIDO -->
+            <div id="content-container" class="flex-1 overflow-y-auto custom-scroll p-6 md:p-10 relative bg-bgContent">
+                
+                <!-- 1. INICIO: Tarjetas "Click to Reveal" -->
+                <section id="inicio" class="fade-in-up relative">
+                    <!-- Decoración Geométrica -->
+                    <div class="shape-blob w-32 h-32 top-0 right-0"></div>
+                    
+                    <div class="max-w-4xl mx-auto space-y-6 relative z-10">
+                        <div class="border-b border-gray-200 pb-4">
+                            <span class="text-primary font-bold tracking-widest text-[10px] uppercase bg-cyan-50 text-cyan-600 px-2 py-1 rounded inline-block mb-2">Introducción</span>
+                            <h1 class="text-3xl font-bold text-titleBlue">Gobernanza de la IA</h1>
+                            <p class="text-gray-500 mt-2 text-lg">Retos y oportunidades en el sector público.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                                <div class="flip-card-inner">
+                                    <div class="flip-card-front bg-white border-cyan-100">
+                                        <div class="w-12 h-12 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center mb-4">
+                                            <i data-lucide="bar-chart-2" class="w-6 h-6"></i>
+                                        </div>
+                                        <h3 class="font-bold text-titleBlue text-lg">Evidencia Emergente</h3>
+                                        <p class="text-xs text-gray-400 mt-2">(Clic para descubrir)</p>
+                                    </div>
+                                    <div class="flip-card-back bg-gradient-to-br from-primary to-cyan-600">
+                                        <p class="text-sm leading-relaxed">
+                                            La aplicación de IA reduce barreras estructurales y permite la intervención de OSC en políticas públicas, aunque la evidencia de impacto aún es emergente.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                                <div class="flip-card-inner">
+                                    <div class="flip-card-front bg-white border-cyan-100">
+                                        <div class="w-12 h-12 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center mb-4">
+                                            <i data-lucide="user-check" class="w-6 h-6"></i>
+                                        </div>
+                                        <h3 class="font-bold text-titleBlue text-lg">Interfaz Humana</h3>
+                                        <p class="text-xs text-gray-400 mt-2">(Clic para descubrir)</p>
+                                    </div>
+                                    <div class="flip-card-back bg-gradient-to-br from-primary to-cyan-600">
+                                        <p class="text-sm leading-relaxed">
+                                            Es crucial mantener el <strong>'human-in-the-loop'</strong>. La automatización libera recursos, pero la empatía y el juicio ético deben seguir siendo humanos.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="reveal-box bg-white p-6 rounded-2xl shadow-sm border border-cyan-100 mt-8 relative overflow-hidden" onclick="this.classList.add('revealed')">
+                            <!-- Decoración interna -->
+                            <div class="absolute -right-4 -top-4 w-16 h-16 bg-cyan-50 rounded-full opacity-50"></div>
+                            
+                            <div class="reveal-overlay">
+                                <span class="bg-white px-4 py-2 rounded-full shadow-md text-cyan-600 font-bold text-sm flex items-center gap-2 border border-cyan-100">
+                                    <i data-lucide="eye" class="w-4 h-4"></i> Revelar Impacto en Políticas
+                                </span>
+                            </div>
+                            <h4 class="font-bold text-cyan-800 text-lg mb-3">Impacto en la Formulación de Políticas</h4>
+                            <p class="text-sm text-gray-600 leading-relaxed text-justify">
+                                La integración de la Inteligencia Artificial promete democratizar el acceso a la toma de decisiones. Al reducir barreras técnicas, permite que grupos marginados participen en consultas públicas, construyendo una gobernanza más equitativa donde la sociedad civil tiene un peso real.
+                            </p>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-8 space-y-6">
+                            <div class="bg-cyan-50 border-l-4 border-cyan-500 p-6 rounded-r-xl shadow-sm">
+                                <h4 class="font-bold text-cyan-900 mb-3 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5"></i> Contexto OCDE (2025)</h4>
+                                <p class="text-sm text-cyan-800 text-justify leading-relaxed">
+                                    El informe de la OCDE (2025) subraya que la digitalización de la participación ciudadana no es un fin en sí mismo, sino un medio para fortalecer la confianza institucional. Tradicionalmente, los mecanismos de participación (audiencias, buzones) eran asincrónicos y de bajo volumen. La IA permite pasar a una escucha activa masiva. Sin embargo, el documento advierte que la tecnología no puede suplir la falta de voluntad política; si los canales digitales no conducen a cambios reales en las políticas, pueden generar cinismo y fatiga democrática ("participation washing").
+                                </p>
+                            </div>
+                            
+                            <div class="bg-sky-50 border-l-4 border-sky-500 p-6 rounded-r-xl shadow-sm">
+                                <h4 class="font-bold text-sky-900 mb-3 flex items-center gap-2"><i data-lucide="heart-handshake" class="w-5 h-5"></i> Creación de Valor Público</h4>
+                                <p class="text-sm text-sky-800 text-justify leading-relaxed">
+                                    La creación de valor público a través de la IA requiere un enfoque centrado en el usuario. No se trata solo de eficiencia administrativa, sino de eficacia democrática. Las herramientas de IA bien diseñadas pueden identificar "silencios" en los datos: qué grupos no están participando y por qué. Esto permite a los gobiernos ser proactivos en la inclusión, diseñando estrategias específicas para alcanzar a poblaciones desconectadas, transformando la brecha digital en una oportunidad de reconexión cívica.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="tts-content hidden">
+                            Dada la novedad de la IA en la participación civil, aún es difícil evaluar su impacto total, pero muestra un gran potencial para mejorar la eficiencia y ampliar el alcance de la participación ciudadana. Al automatizar tareas y facilitar la comunicación, la IA puede reducir las barreras de entrada para la ciudadanía en la formulación de políticas. Sin embargo, es vital mantener la supervisión humana para garantizar un uso ético y empático.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. TEORÍA: Mapa + Acordeón -->
+                <section id="teoria" class="fade-in-up hidden relative">
+                    <!-- Decoración -->
+                    <div class="shape-blob w-40 h-40 bottom-0 left-0 bg-cyan-100 opacity-20"></div>
+
+                    <div class="max-w-4xl mx-auto text-center relative z-10">
+                        <h2 class="text-2xl font-bold text-titleBlue mb-8">Ecosistema de Gobernanza</h2>
+                        
+                        <!-- Mapa Conceptual Visual -->
+                        <div class="relative grid grid-cols-1 md:grid-cols-3 gap-8 items-center mb-8">
+                            <div class="hidden md:block absolute top-1/2 left-10 right-10 h-0.5 bg-gray-200 -z-10"></div>
+                            
+                            <div class="space-y-4">
+                                <div class="bg-white p-5 rounded-xl shadow-soft border border-cyan-100 hover:border-cyan-400 transition-colors cursor-default group">
+                                    <div class="w-10 h-10 mx-auto bg-cyan-50 rounded-full flex items-center justify-center text-cyan-600 mb-2 group-hover:scale-110 transition-transform">
+                                        <i data-lucide="users" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-titleBlue">Inclusión</h3>
+                                    <p class="text-xs text-gray-500">Superar barreras de idioma con NLP.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-center">
+                                <div class="w-32 h-32 bg-white rounded-full shadow-lg border-4 border-cyan-500 flex flex-col items-center justify-center z-10 animate-pulse">
+                                    <i data-lucide="cpu" class="w-8 h-8 text-cyan-600 mb-1"></i>
+                                    <span class="font-bold text-xs text-titleBlue">IA Pública</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="bg-white p-5 rounded-xl shadow-soft border border-gray-100 hover:border-red-400 transition-colors cursor-default group">
+                                    <div class="w-10 h-10 mx-auto bg-red-50 rounded-full flex items-center justify-center text-red-600 mb-2 group-hover:scale-110 transition-transform">
+                                        <i data-lucide="eye-off" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-titleBlue">Privacidad</h3>
+                                    <p class="text-xs text-gray-500">Límites estrictos a la biometría.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Acordeón -->
+                        <div class="space-y-3 text-left">
+                            <div class="bg-white border border-cyan-100 rounded-xl overflow-hidden shadow-sm">
+                                <button onclick="toggleAccordion(this)" class="w-full flex justify-between items-center p-4 bg-cyan-50 hover:bg-cyan-100 transition-colors">
+                                    <span class="font-bold text-cyan-800 flex items-center gap-2"><i data-lucide="search" class="w-4 h-4"></i> Análisis Estructural</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-cyan-600 transition-transform"></i>
+                                </button>
+                                <div class="accordion-content p-6 bg-white">
+                                    <p class="text-sm text-gray-600 mb-4 text-justify">
+                                        Este mapa ilustra la tensión fundamental: equilibrar los beneficios tecnológicos con los derechos individuales. Por ejemplo, las herramientas de traducción automática potencian la inclusión de minorías, pero los sesgos en los datos pueden excluir a grupos vulnerables.
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                                <button onclick="toggleAccordion(this)" class="w-full flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 transition-colors">
+                                    <span class="font-bold text-primary flex items-center gap-2"><i data-lucide="filter" class="w-4 h-4"></i> El Filtro Ético</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform"></i>
+                                </button>
+                                <div class="accordion-content p-6">
+                                    <p class="text-sm text-gray-600 text-justify">
+                                        La gobernanza debe actuar como un <strong>'filtro ético'</strong>, permitiendo innovaciones de valor público (como la optimización urbana) mientras bloquea proactivamente la vigilancia masiva desproporcionada.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-8 text-left space-y-6">
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm relative overflow-hidden">
+                                <div class="shape-blob w-20 h-20 -top-10 -right-10 bg-cyan-100"></div>
+                                <h4 class="font-bold text-titleBlue mb-2 flex items-center gap-2 relative z-10"><i data-lucide="database" class="w-4 h-4 text-cyan-600"></i> Gobernanza de Datos</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    Un pilar teórico fundamental es la gobernanza de datos. La OCDE establece que para que la IA sea legítima en el sector público, debe basarse en datos de calidad, interoperables y éticos. El modelo teórico propone pasar de "gobiernos que poseen datos" a "gobiernos que custodian datos ciudadanos". Esto implica marcos de consentimiento dinámico y transparencia radical sobre qué datos entrenan a los algoritmos públicos, asegurando que el "código" de la democracia sea auditable por la sociedad civil.
+                                </p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm relative overflow-hidden">
+                                <div class="shape-blob w-20 h-20 -bottom-10 -left-10 bg-cyan-100"></div>
+                                <h4 class="font-bold text-titleBlue mb-2 flex items-center gap-2 relative z-10"><i data-lucide="layout" class="w-4 h-4 text-cyan-600"></i> Diseño Institucional (GaaP)</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    La teoría del cambio expuesta sugiere que la adopción de IA debe ir acompañada de un rediseño institucional. No basta con superponer algoritmos a burocracias del siglo XX. Se requiere una estructura organizativa plana y ágil, capaz de iterar. El concepto de "Gobierno como Plataforma" (GaaP) emerge aquí: el Estado provee la infraestructura segura y las reglas (API, estándares éticos) sobre la cual la sociedad civil y el sector privado pueden construir servicios de valor añadido, fomentando un ecosistema de innovación cívica robusto.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="tts-content hidden">
+                            El mapa muestra la tensión entre eficiencia y derechos. Los gobiernos deben equilibrar el uso de IA para la inclusión con la prevención de sesgos. La gobernanza actúa como filtro ético, permitiendo la innovación pero bloqueando la vigilancia masiva.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. HERRAMIENTAS: Pestañas (Tabs) -->
+                <section id="herramientas" class="fade-in-up hidden">
+                    <div class="max-w-4xl mx-auto">
+                        <h2 class="text-2xl font-bold text-titleBlue mb-6">Herramientas Potenciadoras</h2>
+                        
+                        <!-- Tabs -->
+                        <div class="flex space-x-2 border-b border-gray-200 mb-6 overflow-x-auto">
+                            <button onclick="openToolTab('nlp')" class="tool-tab-btn py-2 px-4 font-semibold text-cyan-600 border-b-2 border-cyan-500 bg-cyan-50 rounded-t-lg">Análisis NLP</button>
+                            <button onclick="openToolTab('chatbots')" class="tool-tab-btn py-2 px-4 font-semibold text-gray-500 border-b-2 border-transparent hover:text-cyan-600">Asistencia 24/7</button>
+                        </div>
+
+                        <div id="tool-content-area">
+                            <div id="nlp" class="tool-pane block bg-white p-6 rounded-xl border border-cyan-100 shadow-sm animate-fade-in relative">
+                                <div class="shape-blob w-24 h-24 top-0 right-0 bg-cyan-50 opacity-50"></div>
+                                <div class="flex items-center gap-4 mb-4 relative z-10">
+                                    <div class="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center text-cyan-600"><i data-lucide="message-square" class="w-5 h-5"></i></div>
+                                    <h3 class="font-bold text-titleBlue">Procesamiento de Lenguaje Natural</h3>
+                                </div>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    El NLP permite clasificar miles de opiniones ciudadanas en tiempo real. Esto reduce meses de trabajo manual a horas, detectando sentimientos y temas emergentes con precisión para una respuesta gubernamental ágil.
+                                </p>
+                            </div>
+                            <div id="chatbots" class="tool-pane hidden bg-white p-6 rounded-xl border border-gray-200 shadow-sm animate-fade-in">
+                                <div class="flex items-center gap-4 mb-4">
+                                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center text-purple-600"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                                    <h3 class="font-bold text-titleBlue">Asistencia Virtual Continua</h3>
+                                </div>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed">
+                                    Los asistentes virtuales resuelven dudas administrativas rutinarias ininterrumpidamente. Además, la IA generativa ayuda a simplificar el lenguaje técnico, fomentando una transparencia activa accesible para ciudadanos no expertos.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-8 grid grid-cols-1 gap-6">
+                            <div class="bg-white p-6 rounded-xl border-l-4 border-green-500 shadow-sm relative overflow-hidden">
+                                <div class="shape-blob w-16 h-16 -top-4 -right-4 bg-green-50 opacity-50"></div>
+                                <h4 class="font-bold text-green-800 mb-3 relative z-10">IA Generativa en Comunicación</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    El documento destaca el potencial emergente de la IA Generativa (GenAI) para simplificar la complejidad burocrática. Los gobiernos producen textos legales densos que alienan a la ciudadanía. Herramientas basadas en LLMs pueden "traducir" automáticamente regulaciones complejas a lenguaje claro, o incluso a lenguas indígenas y dialectos locales, en tiempo real. Esto no solo mejora la comprensión, sino que empodera a los ciudadanos para ejercer sus derechos, reduciendo la asimetría de información entre el administrador y el administrado.
+                                </p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl border-l-4 border-cyan-500 shadow-sm relative overflow-hidden">
+                                <div class="shape-blob w-16 h-16 -bottom-4 -right-4 bg-cyan-50 opacity-50"></div>
+                                <h4 class="font-bold text-cyan-800 mb-3 relative z-10">Sistemas de Recomendación Cívica</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    Otra herramienta clave son los sistemas de recomendación aplicados a la participación. Similar a cómo las plataformas de streaming sugieren contenido, los portales de participación pueden sugerir a los ciudadanos consultas públicas relevantes basadas en sus intereses o ubicación geográfica (sin comprometer su privacidad). Esto aumenta las tasas de participación al hacerla relevante y personalizada, combatiendo la sobrecarga de información que a menudo impide el compromiso cívico en la era digital.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="tts-content hidden">
+                            Las herramientas de NLP analizan comentarios masivos en tiempo real. Los asistentes virtuales ofrecen soporte continuo y simplifican la información técnica.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. ESTRATEGIAS: Tarjetas Revelables -->
+                <section id="estrategias" class="fade-in-up hidden">
+                    <div class="max-w-4xl mx-auto">
+                        <h2 class="text-2xl font-bold text-titleBlue mb-6">Estrategias Locales</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="reveal-box bg-red-50 p-6 rounded-xl border border-red-100 cursor-pointer hover:border-red-200 transition-colors" onclick="this.classList.add('revealed')">
+                                <div class="reveal-overlay"><span class="bg-white px-3 py-1 rounded shadow text-red-600 text-sm font-bold">Ver Desafío</span></div>
+                                <h3 class="font-bold text-red-800 mb-3 flex items-center gap-2"><i data-lucide="alert-circle" class="w-5 h-5"></i> El Desafío</h3>
+                                <p class="text-sm text-red-700 text-justify">Los gobiernos locales enfrentan brechas de presupuesto y talento. A menudo carecen de recursos para licencias de software costoso, arriesgando una desigualdad en la calidad democrática.</p>
+                            </div>
+                            <div class="reveal-box bg-green-50 p-6 rounded-xl border border-green-100 cursor-pointer hover:border-green-200 transition-colors" onclick="this.classList.add('revealed')">
+                                <div class="reveal-overlay"><span class="bg-white px-3 py-1 rounded shadow text-green-600 text-sm font-bold">Ver Solución</span></div>
+                                <h3 class="font-bold text-green-800 mb-3 flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5"></i> Open Source</h3>
+                                <p class="text-sm text-green-700 text-justify">La adopción de herramientas de <strong>código abierto</strong> democratiza el acceso. Permite implementar soluciones sofisticadas sin costos prohibitivos, generando economías de escala.</p>
+                            </div>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-8 space-y-6">
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-cyan-100 relative overflow-hidden">
+                                <div class="shape-blob w-32 h-32 -top-10 -right-10 bg-cyan-50 opacity-40"></div>
+                                <h4 class="font-bold text-titleBlue mb-3 flex items-center gap-2 relative z-10"><i data-lucide="share-2" class="w-4 h-4 text-cyan-500"></i> Colaboración Inter-administrativa</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    Para los gobiernos locales, la estrategia ganadora es la federalización de recursos digitales. La OCDE sugiere que las administraciones centrales deben crear "bienes públicos digitales" (repositorios de código, modelos pre-entrenados) que los municipios puedan descargar y desplegar. Esto evita que cada ayuntamiento reinvente la rueda o malgaste fondos en licitaciones redundantes. La estrategia de "construir una vez, usar muchas veces" es esencial para la sostenibilidad financiera de la IA pública.
+                                </p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 relative overflow-hidden">
+                                <h4 class="font-bold text-titleBlue mb-3 flex items-center gap-2 relative z-10"><i data-lucide="users" class="w-4 h-4 text-gray-500"></i> Alianzas Público-Privadas-Sociales</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    Ningún gobierno puede innovar solo. Las estrategias exitosas involucran ecosistemas "GovTech" donde startups, universidades y ONGs colaboran. Los gobiernos deben abrir sus datos y problemas (retos de innovación) al talento externo. Sin embargo, estas alianzas deben regirse por cláusulas estrictas de propiedad intelectual y ética, asegurando que el algoritmo final siga sirviendo al interés público y no a intereses comerciales privados, manteniendo la soberanía sobre la lógica de decisión pública.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="tts-content hidden">
+                            Los gobiernos locales enfrentan falta de presupuesto. La solución radica en el software de código abierto, que permite acceder a tecnología avanzada sin altos costos.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. FACTORES -->
+                <section id="factores" class="fade-in-up hidden">
+                    <div class="max-w-3xl mx-auto">
+                        <h2 class="text-2xl font-bold text-titleBlue mb-6">Factores de Éxito</h2>
+                        
+                        <div class="space-y-3">
+                            <div class="bg-white rounded-xl border border-cyan-100 overflow-hidden shadow-sm">
+                                <button onclick="toggleAccordion(this)" class="w-full flex items-center justify-between p-4 hover:bg-cyan-50 transition-colors">
+                                    <span class="font-bold text-titleBlue flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-cyan-500 text-white flex items-center justify-center text-xs">1</span> Cultura Administrativa</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-cyan-400 transition-transform"></i>
+                                </button>
+                                <div class="accordion-content px-4 bg-white">
+                                    <div class="py-3 border-t border-cyan-100 text-sm text-gray-600 text-justify">La aversión al riesgo en el sector público puede paralizar la innovación. Es vital crear "sandboxes" o entornos de prueba seguros.</div>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                                <button onclick="toggleAccordion(this)" class="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
+                                    <span class="font-bold text-titleBlue flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-gray-400 text-white flex items-center justify-center text-xs">2</span> Inversión vs Retorno</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform"></i>
+                                </button>
+                                <div class="accordion-content px-4 bg-white">
+                                    <div class="py-3 border-t border-gray-200 text-sm text-gray-600 text-justify">La inversión inicial es alta, pero la escalabilidad reduce el costo marginal a largo plazo. El reto es justificar este ROI social.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-8 space-y-4">
+                            <div class="bg-orange-50 border border-orange-200 p-5 rounded-lg relative overflow-hidden">
+                                <div class="shape-blob w-16 h-16 -top-4 -right-4 bg-orange-100 opacity-50"></div>
+                                <h4 class="font-bold text-orange-800 mb-2 relative z-10">Talento y Capacitación ("Upskilling")</h4>
+                                <p class="text-sm text-gray-700 text-justify leading-relaxed relative z-10">
+                                    El déficit de talento es el factor crítico número uno. El sector público compite en desventaja salarial con las tecnológicas por ingenieros de datos. La solución no es solo contratar, sino capacitar (upskilling). Es vital crear perfiles híbridos: funcionarios que entiendan de políticas públicas y de ciencia de datos ("traductores bilingües"). Sin esta capacidad interna, los gobiernos quedan a merced de consultoras externas, perdiendo la memoria institucional y la capacidad de auditar sus propios sistemas.
+                                </p>
+                            </div>
+                            <div class="bg-cyan-50 border border-cyan-200 p-5 rounded-lg relative overflow-hidden">
+                                <div class="shape-blob w-16 h-16 -bottom-4 -left-4 bg-cyan-100 opacity-50"></div>
+                                <h4 class="font-bold text-cyan-800 mb-2 relative z-10">Compra Pública Innovadora (CPI)</h4>
+                                <p class="text-sm text-gray-700 text-justify leading-relaxed relative z-10">
+                                    Los procesos de licitación tradicionales, rígidos y lentos, son incompatibles con la velocidad de la IA. El documento aboga por una "Compra Pública de Innovación" (CPI), que permita adquirir soluciones basadas en resultados y no en especificaciones técnicas cerradas. Esto incluye cláusulas de explicabilidad algorítmica obligatoria en los contratos, asegurando que cualquier "caja negra" adquirida por el Estado pueda ser abierta y examinada si un ciudadano reclama un perjuicio por una decisión automatizada.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="tts-content hidden">
+                            Analizamos la cultura administrativa y el balance financiero entre la inversión inicial y la eficiencia a largo plazo.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. SALVAGUARDAS -->
+                <section id="salvaguardas" class="fade-in-up hidden">
+                    <div class="max-w-3xl mx-auto">
+                        <h2 class="text-2xl font-bold text-titleBlue mb-6">Garantías Legales (Ley UE)</h2>
+                        
+                        <div class="space-y-4">
+                            <div class="reveal-box bg-white p-6 rounded-xl border border-red-100 shadow-sm cursor-pointer hover:border-red-300 transition-colors" onclick="this.classList.add('revealed')">
+                                <div class="reveal-overlay"><span class="text-red-500 text-sm font-semibold flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i> Clic para ver prohibiciones</span></div>
+                                <h4 class="font-bold text-red-600 mb-2">Prohibición General</h4>
+                                <p class="text-sm text-gray-600 text-justify">La UE prohíbe la biometría remota en tiempo real en espacios públicos por defecto, considerándola incompatible con derechos fundamentales.</p>
+                            </div>
+                            <div class="reveal-box bg-white p-6 rounded-xl border border-green-100 shadow-sm cursor-pointer hover:border-green-300 transition-colors" onclick="this.classList.add('revealed')">
+                                <div class="reveal-overlay"><span class="text-green-600 text-sm font-semibold flex items-center gap-2"><i data-lucide="key" class="w-4 h-4"></i> Clic para ver excepciones</span></div>
+                                <h4 class="font-bold text-green-600 mb-2">Excepciones Estrictas</h4>
+                                <p class="text-sm text-gray-600 text-justify">Solo permitido para amenazas graves (terrorismo) bajo: necesidad probada, <strong>autorización judicial previa</strong> y notificación a autoridad de datos.</p>
+                            </div>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-8 space-y-6">
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:border-red-300 transition-colors relative overflow-hidden">
+                                <div class="shape-blob w-20 h-20 -top-10 -right-10 bg-red-50 opacity-40"></div>
+                                <h4 class="font-bold text-titleBlue mb-3 text-lg relative z-10">Evaluación de Impacto Algorítmico (AIA)</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    Antes de desplegar cualquier sistema, es imperativo realizar una Evaluación de Impacto Algorítmico (AIA). Esta herramienta preventiva analiza no solo los riesgos de privacidad, sino los impactos sociales: ¿aumentará la desigualdad? ¿estigmatizará a un barrio? La Ley de IA de la UE institucionaliza este enfoque de riesgo. Un sistema de IA no debe juzgarse solo por su precisión matemática, sino por su "justicia social". Un algoritmo 99% preciso que discrimina sistemáticamente al 1% vulnerable es inaceptable en el sector público.
+                                </p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:border-green-300 transition-colors relative overflow-hidden">
+                                <div class="shape-blob w-20 h-20 -bottom-10 -left-10 bg-green-50 opacity-40"></div>
+                                <h4 class="font-bold text-titleBlue mb-3 text-lg relative z-10">Derecho a la Explicación</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    Una salvaguarda fundamental es el derecho a la explicación significativa. Cuando una IA asiste en una decisión pública (como otorgar un subsidio), el ciudadano tiene derecho a saber no solo el resultado, sino la lógica. Esto prohíbe el uso de algoritmos de "caja negra" (como redes neuronales profundas no interpretables) en decisiones de alto impacto. La transparencia no es publicar el código fuente (que pocos entienden), sino ofrecer explicaciones contrafactuales: "Se denegó tu solicitud por X; si hubieras tenido Y, se habría aprobado".
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="tts-content hidden">
+                            La UE prohíbe la biometría remota salvo excepciones extremas que requieren autorización judicial.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. EVALUACIÓN -->
+                <section id="evaluacion" class="fade-in-up hidden">
+                    <div class="max-w-2xl mx-auto">
+                        <h2 class="text-2xl font-bold text-titleBlue mb-6 text-center">Validación</h2>
+
+                        <div class="space-y-6">
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-soft relative overflow-hidden">
+                                <div class="shape-blob w-24 h-24 -top-8 -right-8 bg-cyan-50 opacity-30"></div>
+                                <h3 class="font-bold text-titleBlue mb-4 text-sm relative z-10">1. ¿Qué requisito exige la UE para usar biometría en tiempo real?</h3>
+                                <div class="space-y-2 relative z-10">
+                                    <button onclick="checkAnswer(this, false)" class="w-full text-left p-3 text-xs rounded border hover:bg-gray-50">Solo orden policial.</button>
+                                    <button onclick="checkAnswer(this, true)" class="w-full text-left p-3 text-xs rounded border hover:bg-gray-50">Autorización judicial previa.</button>
+                                </div>
+                                <div class="feedback hidden mt-3 p-2 rounded text-xs font-bold bg-gray-100 relative z-10"></div>
+                            </div>
+
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-soft relative overflow-hidden">
+                                <div class="shape-blob w-24 h-24 -bottom-8 -left-8 bg-cyan-50 opacity-30"></div>
+                                <h3 class="font-bold text-titleBlue mb-4 text-sm relative z-10">2. ¿Cómo ayuda el código abierto a gobiernos locales?</h3>
+                                <div class="space-y-2 relative z-10">
+                                    <button onclick="checkAnswer(this, true)" class="w-full text-left p-3 text-xs rounded border hover:bg-gray-50">Reduce costos de licencias.</button>
+                                    <button onclick="checkAnswer(this, false)" class="w-full text-left p-3 text-xs rounded border hover:bg-gray-50">Aumenta dependencia externa.</button>
+                                </div>
+                                <div class="feedback hidden mt-3 p-2 rounded text-xs font-bold bg-gray-100 relative z-10"></div>
+                            </div>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-10 pt-8 border-t border-gray-200">
+                            <h4 class="text-center font-bold text-gray-500 uppercase tracking-widest text-xs mb-6">Profundización de Conceptos</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-cyan-50 p-4 rounded-lg text-xs text-gray-600 text-justify leading-relaxed border border-cyan-100">
+                                    <strong>Sobre la Regulación (Pregunta 1):</strong> Es vital comprender que la autorización judicial no es un trámite burocrático, sino el núcleo de la garantía de derechos. Sin este control externo, el uso de tecnologías de vigilancia tendería a expandirse por conveniencia operativa, invadiendo progresivamente la esfera privada de los ciudadanos inocentes.
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-lg text-xs text-gray-600 text-justify leading-relaxed border border-gray-200">
+                                    <strong>Sobre el Código Abierto (Pregunta 2):</strong> La elección de software open source es una decisión estratégica de soberanía. Evita que los datos públicos queden cautivos en formatos propietarios y permite que la inversión pública en desarrollo de software beneficie a toda la comunidad global de administraciones, fomentando la colaboración.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="tts-content hidden">Responde las preguntas seleccionando la opción correcta.</div>
+                    </div>
+                </section>
+
+                <!-- 8. REFLEXIÓN: Tarjeta de Reflexión Interactiva -->
+                <section id="reflexion" class="fade-in-up hidden">
+                    <div class="max-w-3xl mx-auto text-center pt-8">
+                        <h2 class="text-3xl font-bold text-titleBlue mb-6">Reflexión Final</h2>
+                        
+                        <div class="flip-card mx-auto max-w-lg mb-8" onclick="this.classList.toggle('flipped')">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front bg-gradient-to-r from-cyan-50 to-white border-cyan-200">
+                                    <h3 class="font-bold text-cyan-700 text-xl">¿Cuál es el fin último de la IA en gobierno?</h3>
+                                    <p class="text-gray-500 text-sm mt-2">(Clic para ver la conclusión)</p>
+                                </div>
+                                <div class="flip-card-back bg-gradient-to-br from-cyan-600 to-primary text-white border-cyan-700">
+                                    <p class="text-lg px-4">"La tecnología debe amplificar la empatía humana, nunca reemplazarla."</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nuevos Bloques de Contenido (OCDE) -->
+                        <div class="mt-8 space-y-6 text-left">
+                            <div class="bg-white p-6 rounded-xl border-l-4 border-cyan-500 shadow-sm relative overflow-hidden">
+                                <div class="shape-blob w-32 h-32 -top-16 -right-16 bg-cyan-100 opacity-40"></div>
+                                <h4 class="font-bold text-titleBlue text-lg mb-2 relative z-10">Humanismo Digital</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    La conclusión final del reporte apunta hacia un Humanismo Digital. La tecnología debe adaptarse a los valores democráticos, y no al revés. La eficiencia no puede ser la única métrica de éxito; la dignidad humana, la autonomía y la justicia son métricas superiores. La IA en el gobierno debe ser una herramienta de cuidado, capaz de personalizar la atención a quien más lo necesita, restaurando el "rostro humano" del Estado que la burocracia de papel a menudo borró.
+                                </p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl border-l-4 border-primary shadow-sm relative overflow-hidden">
+                                <div class="shape-blob w-32 h-32 -bottom-16 -left-16 bg-blue-50 opacity-40"></div>
+                                <h4 class="font-bold text-titleBlue text-lg mb-2 relative z-10">Resiliencia Democrática</h4>
+                                <p class="text-sm text-gray-600 text-justify leading-relaxed relative z-10">
+                                    En una era de desinformación y polarización, la IA pública tiene la misión de fortalecer la infraestructura epistémica de la democracia. Al facilitar el acceso a datos veraces y fomentar debates informados, puede actuar como un antídoto contra el populismo digital. El desafío es inmenso, pero la oportunidad también lo es: usar la inteligencia artificial para construir una inteligencia cívica colectiva, capaz de resolver los complejos retos del siglo XXI con legitimidad y consenso.
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="tts-content hidden">
+                            La IA es una herramienta para la democracia. Su éxito depende de la transparencia y de amplificar la empatía humana.
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT -->
+    <script>
+        lucide.createIcons();
+        const synth = window.speechSynthesis;
+        let talkingInterval = null;
+        
+        // --- LÓGICA ROBOT (SVG) ---
+        const visemes = document.querySelectorAll('.viseme');
+        const idleViseme = document.getElementById('viseme-idle');
+        const avatarRing = document.getElementById('avatar-ring');
+        const equalizer = document.getElementById('equalizer');
+
+        function startLipSync() {
+            if (idleViseme) idleViseme.classList.remove('active');
+            if (avatarRing) avatarRing.classList.add('pulse-ring');
+            if (equalizer) equalizer.classList.add('eq-anim');
+            if (equalizer) equalizer.classList.remove('opacity-50');
+
+            talkingInterval = setInterval(() => {
+                visemes.forEach(v => v.classList.remove('active'));
+                const randomIndex = Math.floor(Math.random() * (visemes.length - 1)) + 1; 
+                if (visemes[randomIndex]) visemes[randomIndex].classList.add('active');
+            }, 120);
+        }
+
+        function stopLipSync() {
+            clearInterval(talkingInterval);
+            if (avatarRing) avatarRing.classList.remove('pulse-ring');
+            if (equalizer) equalizer.classList.remove('eq-anim');
+            if (equalizer) equalizer.classList.add('opacity-50');
+
+            visemes.forEach(v => v.classList.remove('active'));
+            if (idleViseme) idleViseme.classList.add('active');
+        }
+
+        // --- TTS ---
+        function populateVoices() {
+            const voices = synth.getVoices().filter(v => v.lang.startsWith('es'));
+            voices.sort((a, b) => a.name.includes('Google') ? -1 : 1);
+            const select = document.getElementById('voice-select');
+            select.innerHTML = '';
+            voices.slice(0, 4).forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.textContent = v.name.replace('Google', '').replace('Microsoft', '').substring(0, 22);
+                select.appendChild(opt);
+            });
+        }
+        if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = populateVoices;
+
+        function startTTS(mode) {
+            if (synth.speaking) return;
+            const activeSection = document.querySelector('section:not(.hidden)');
+            let text = '';
+            if (mode === 'summary') {
+                const ttsContent = activeSection.querySelector('.tts-content');
+                text = ttsContent ? ttsContent.innerText.trim() : "Sin resumen.";
+                if (activeSection.id === 'inicio') {
+                    text = "Hola, bienvenidos a este recurso de microaprendizaje. " + text;
+                }
+            } else if (mode === 'full') {
+                const clone = activeSection.cloneNode(true);
+                clone.querySelectorAll('.tts-content, .hidden, button, .reveal-overlay').forEach(el => el.remove());
+                text = clone.innerText.trim();
+            }
+            if (!text) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            const selectedVoice = synth.getVoices().find(v => v.name === document.getElementById('voice-select').value);
+            if (selectedVoice) utterance.voice = selectedVoice;
+            utterance.rate = (selectedVoice && selectedVoice.name.includes('Google')) ? 1.1 : 1.0;
+            utterance.onstart = () => startLipSync();
+            utterance.onend = () => stopTTS();
+            synth.speak(utterance);
+        }
+
+        function stopTTS() {
+            synth.cancel();
+            stopLipSync();
+        }
+
+        // --- TABS LOGIC ---
+        function openToolTab(tabId) {
+            document.querySelectorAll('.tool-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            document.querySelectorAll('.tool-tab-btn').forEach(b => {
+                b.classList.remove('border-primary', 'text-primary', 'bg-white/50');
+                b.classList.add('border-transparent', 'text-gray-500');
+            });
+            const clickedBtn = event.currentTarget;
+            clickedBtn.classList.remove('border-transparent', 'text-gray-500');
+            clickedBtn.classList.add('border-primary', 'text-primary', 'bg-white/50');
+        }
+
+        // --- NAV ---
+        function navigate(targetId) {
+            stopTTS();
+            document.getElementById('mobile-menu').classList.add('hidden');
+            document.querySelectorAll('section').forEach(s => {
+                s.classList.add('hidden');
+                s.classList.remove('fade-in-up');
+            });
+            const target = document.getElementById(targetId);
+            target.classList.remove('hidden');
+            void target.offsetWidth; 
+            target.classList.add('fade-in-up');
+
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('active', 'text-primary');
+                b.classList.add('text-gray-600');
+                if (b.dataset.target === targetId) {
+                    b.classList.add('active', 'text-primary');
+                    b.classList.remove('text-gray-600');
+                }
+            });
+            document.getElementById('content-container').scrollTop = 0;
+        }
+
+        function toggleAccordion(btn) {
+            const content = btn.nextElementSibling;
+            const icon = btn.querySelector('.lucide-chevron-down');
+            if (content.style.maxHeight) {
+                content.style.maxHeight = null;
+                content.classList.remove('open');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                content.style.maxHeight = content.scrollHeight + "px";
+                content.classList.add('open');
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function checkAnswer(btn, isCorrect) {
+            const feedback = btn.parentElement.parentElement.querySelector('.feedback');
+            feedback.classList.remove('hidden');
+            if (isCorrect) {
+                btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                feedback.classList.add('text-green-800');
+                feedback.innerHTML = '¡Correcto! <i data-lucide="check" class="inline w-4 h-4"></i>';
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                feedback.classList.add('text-red-800');
+                feedback.innerHTML = 'Incorrecto. <i data-lucide="x" class="inline w-4 h-4"></i>';
+            }
+            lucide.createIcons();
+        }
+
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+
+        setTimeout(populateVoices, 500);
+        navigate('inicio');
+    </script>
+</body>
+</html>
